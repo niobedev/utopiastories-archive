@@ -3,13 +3,11 @@ import re
 import yaml
 from datetime import date
 from bs4 import BeautifulSoup
-from markdownify import markdownify as md
 import glob
-import argparse
 
-def parse_story_html(html, url):
-    # Detect encoding and handle null bytes
-    # BeautifulSoup handles most encoding issues if we give it the bytes or a decoded string
+from story_text import decode, story_markdown
+
+def parse_metadata(html, url):
     soup = BeautifulSoup(html, 'html.parser')
 
     metadata = {}
@@ -58,57 +56,7 @@ def parse_story_html(html, url):
     title = soup.title.string.split('::')[0].strip() if soup.title else "Untitled"
     metadata['title'] = title
 
-    # Content extraction
-    content_html = ""
-    metadata_table = soup.find('table', border="0", width="100%")
-    if metadata_table and "Author" in metadata_table.get_text():
-        content_container = metadata_table.find_parent('td')
-        if content_container:
-            import copy
-            content_copy = copy.copy(content_container)
-            mt = content_copy.find('table', border="0", width="100%")
-            if mt: mt.decompose()
-            ft = content_copy.find('table', class_='footmenu')
-            if ft: ft.decompose()
-            for img in content_copy.find_all('img'): img.decompose()
-            for a in content_copy.find_all('a', href=re.compile(r'home|faq|stories|links|tagcloud|forum|contact')):
-                a.decompose()
-            content_html = str(content_copy)
-
-    if not content_html:
-         main_div = soup.find('div', style=re.compile(r'margin:\s*10px 15px 10px 15px;'))
-         if main_div:
-             import copy
-             content_copy = copy.copy(main_div)
-             for t in content_copy.find_all('table'):
-                 if "Author" in t.get_text() or "Home" in t.get_text():
-                     t.decompose()
-             for img in content_copy.find_all('img'): img.decompose()
-             content_html = str(content_copy)
-
-    # Convert to Markdown
-    story_markdown = md(content_html, heading_style="ATX")
-
-    # Post-process
-    story_markdown = re.sub(r'(\n|^)[\*_]*(\s*)\*\*Author\'s Note:?\*\*\s*', r'\1_**Author\'s Note:** _', story_markdown)
-    story_markdown = re.sub(r'\*\*\*([^*]+)\*\*(.+?)\*', r'_**\1**\2_', story_markdown, flags=re.DOTALL)
-    story_markdown = re.sub(r'[ \t]+$', '', story_markdown, flags=re.MULTILINE)
-
-    def fix_italics(match):
-        content = match.group(1)
-        content = content.strip()
-        if '\n\n' in content:
-            paragraphs = content.split('\n\n')
-            return '\n\n'.join([f'_{p.strip()}_' for p in paragraphs if p.strip()])
-        return f'_{content}_'
-
-    story_markdown = re.sub(r'_(.+?)_', fix_italics, story_markdown, flags=re.DOTALL)
-    story_markdown = re.sub(r'\|[\s\|-]*\n', '', story_markdown)
-    story_markdown = re.sub(r'\n{3,}', '\n\n', story_markdown)
-    story_markdown = re.sub(r'[ \t]+$', '', story_markdown, flags=re.MULTILINE)
-    story_markdown = story_markdown.strip()
-
-    return metadata, story_markdown
+    return metadata
 
 def convert_all_stories():
     source_dir = "stories"
@@ -139,22 +87,9 @@ def convert_all_stories():
             with open(filepath, "rb") as f:
                 raw_html = f.read()
 
-            # Detect encoding and handle null bytes
-            from bs4 import UnicodeDammit
-            dammit = UnicodeDammit(raw_html, is_html=True)
-            encoding = dammit.original_encoding
-
-            # Map iso-8859-1 to cp1252 to better handle smart quotes/apostrophes in the \x80-\x9F range
-            if encoding and encoding.lower() in ['iso-8859-1', 'latin-1']:
-                 encoding = 'cp1252'
-
-            try:
-                html_text = raw_html.decode(encoding or 'utf-8', errors='replace').replace('\x00', '')
-            except (UnicodeDecodeError, LookupError):
-                html_text = raw_html.decode('utf-8', errors='replace').replace('\x00', '')
-
             url = url_map.get(recid, f"https://utopiastories.com/story/{recid}.html")
-            metadata, content = parse_story_html(html_text, url)
+            metadata = parse_metadata(decode(raw_html), url)
+            content = story_markdown(raw_html)
 
             yaml_header = yaml.dump(metadata, sort_keys=False, allow_unicode=True)
 

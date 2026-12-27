@@ -1,0 +1,23 @@
+{{- /* Shown above a story that belongs to a series: which part it is, and the others. */ -}}
+{{- $page := . -}}
+{{- with partial "series_info.html" . -}}
+{{- $pos := .pos }}
+<nav class="series-nav" id="series" aria-label="Series">
+  <details>
+    <summary><strong>{{ .label }}</strong> · All parts</summary>
+    <ol>
+      {{- range $i, $p := .parts }}
+      <li>{{ if eq $i $pos }}<strong aria-current="page">{{ partial "display_title.html" $p.page }}</strong>{{ else }}<a href="{{ $p.page.RelPermalink }}">{{ partial "display_title.html" $p.page }}</a>{{ end }}</li>
+      {{- end }}
+    </ol>
+  </details>
+  <div class="series-links">
+    {{- if gt $pos 0 }}
+    <a href="{{ (index .parts (sub $pos 1)).page.RelPermalink }}" rel="prev">« Previous part</a>
+    {{- end }}
+    {{- if lt (add $pos 1) (len .parts) }}
+    <a href="{{ (index .parts (add $pos 1)).page.RelPermalink }}" rel="next">Next part »</a>
+    {{- end }}
+  </div>
+</nav>
+{{- end -}}

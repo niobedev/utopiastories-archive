@@ -1,4 +1,4 @@
-.PHONY: download convert build clean all detect fix-broken
+.PHONY: download convert build clean all check
 
 PYTHON = python3
 PIP = pip3
@@ -45,12 +45,7 @@ clean:
 	rm -f website-archive.tar.gz
 	# rm -rf website/content/stories/*.md
 
-# Detect stories with broken markdown
-detect: venv
-	@echo "Detecting broken markdown in converted stories..."
-	$(VENV_PYTHON) detect_broken_markdown.py
-
-# Detect and delete converted stories with broken markdown (so they can be re-converted)
-fix-broken: venv
-	@echo "Fixing broken markdown (deleting converted files)..."
-	$(VENV_PYTHON) detect_broken_markdown.py --delete --force
+# Check the built site: every internal link works and series are consistent
+check: build
+	@echo "Checking the built site..."
+	$(PYTHON) check_site.py

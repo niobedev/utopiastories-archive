@@ -1,0 +1,54 @@
+{{- define "main" }}
+
+<header class="page-header">
+  <h1>{{ .Title }}</h1>
+  {{- with .Description }}
+  <div class="post-description">{{ . }}</div>
+  {{- end }}
+</header>
+
+{{- $terms := .Data.Terms.ByCount }}
+{{- if gt (len $terms) 50 }}
+<div class="terms-controls">
+  <input id="termFilter" type="search" autocomplete="off" placeholder="Filter {{ len $terms }} {{ lower .Title }}…" aria-label="Filter {{ lower .Title }}">
+  <button id="termSort" type="button">Sort A–Z</button>
+</div>
+<p id="termEmpty" class="terms-empty" hidden>No matches.</p>
+{{- end }}
+
+<ul class="terms-tags" id="terms">
+  {{- range $terms }}
+  <li><a href="{{ .Page.RelPermalink }}">{{ .Page.LinkTitle }} <span class="term-count">{{ .Count }}</span></a></li>
+  {{- end }}
+</ul>
+
+{{- if gt (len $terms) 50 }}
+<script>
+  (() => {
+    const list = document.getElementById("terms");
+    const filter = document.getElementById("termFilter");
+    const sort = document.getElementById("termSort");
+    const empty = document.getElementById("termEmpty");
+    const popular = [...list.children].map((li) => ({ li, name: li.firstChild.firstChild.data.trim().toLowerCase() }));
+    const alphabetical = [...popular].sort((a, b) => a.name.localeCompare(b.name));
+    let byName = false;
+
+    filter.addEventListener("input", () => {
+      const query = filter.value.trim().toLowerCase();
+      let shown = 0;
+      for (const { li, name } of popular) {
+        li.hidden = !name.includes(query);
+        shown += !li.hidden;
+      }
+      empty.hidden = shown > 0;
+    });
+    sort.addEventListener("click", () => {
+      byName = !byName;
+      list.append(...(byName ? alphabetical : popular).map((term) => term.li));
+      sort.textContent = byName ? "Sort by popularity" : "Sort A–Z";
+    });
+  })();
+</script>
+{{- end }}
+
+{{- end }}

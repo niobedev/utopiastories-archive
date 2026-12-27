@@ -1,0 +1,14 @@
+{{- /* Tag chips. Takes (dict "page" . "limit" N); no limit shows every tag. */ -}}
+{{- $tags := .page.GetTerms "tags" -}}
+{{- $shown := $tags -}}
+{{- with .limit }}{{ $shown = first . $tags }}{{ end -}}
+{{- with $shown }}
+<div class="post-tags">
+  {{- range . }}
+  <a href="{{ .RelPermalink }}" class="post-tag">{{ .LinkTitle }}</a>
+  {{- end }}
+  {{- with sub (len $tags) (len .) }}
+  <span class="post-tag-more">+{{ . }}</span>
+  {{- end }}
+</div>
+{{- end -}}

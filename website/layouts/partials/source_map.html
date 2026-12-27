@@ -1,0 +1,8 @@
+{{- /* Source URL (no scheme, www or .html, lower case) -> URL of that story here. Call through partialCached. */ -}}
+{{- $s := newScratch -}}
+{{- range $page := where site.RegularPages "Type" "stories" -}}
+  {{- with $page.Params.original_url -}}
+    {{- $s.Set (replaceRE `^https?://(www\.)?|\.html$` "" (lower .)) $page.RelPermalink -}}
+  {{- end -}}
+{{- end -}}
+{{- return $s.Values -}}

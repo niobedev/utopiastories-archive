@@ -20,6 +20,7 @@ This repository contains the tools that scraped, cleaned, and re-host these stor
 ## ✨ Features
 
 - 🔍 **Fast Search** — Client-side Fuse.js search across all story titles, authors, and tags.
+- 📚 **Series** — Stories that belong together show which part you're on, with links to the others.
 - 📱 **Responsive** — Clean, mobile-friendly design based on the `PaperMod` Hugo theme.
 - 🏷️ **Rich Metadata** — Browse by tags or authors; each story links back to its original source.
 - 🚀 **Serverless** — Builds and deploys entirely on GitHub's infrastructure (GitHub Pages).
@@ -31,17 +32,20 @@ This repository contains the tools that scraped, cleaned, and re-host these stor
 stories/                # Raw HTML from utopiastories.com (committed)
 website/                # Hugo static site
   content/stories/      # Markdown stories
-  layouts/              # Custom templates
+  layouts/              # Custom templates (kept the same as grometsparser)
+  data/series.yaml      # Which stories form a series, in reading order
   assets/               # Custom CSS/JS (search, tag styling)
   static/CNAME          # Custom domain for GitHub Pages
 download_stories.py     # Scraping engine with 404 tracking
 convert_to_markdown.py  # Bridge: raw HTML → Hugo markdown
-detect_broken_markdown.py # Quality-control utility
+story_text.py           # Story HTML → Markdown that reads exactly like the original
+check_site.py           # Checks links and series in a built site
 extract_urls.py         # URL discovery (manual operation)
 story_urls.json         # Story URL database
 failed_urls.json        # Tracks 404s to avoid redundant requests
 Makefile                # Automation hub for common tasks
 .github/workflows/
+  check-site.yml        # Builds and checks other branches without publishing
   build-and-publish.yml # Runs on push to main: build → deploy to Pages → release
 ```
 
@@ -67,15 +71,14 @@ make venv
 # Download any stories not already in stories/ (404s tracked in failed_urls.json)
 make download
 
-# Quality control: detect (and optionally delete) broken markdown for re-parsing
-python3 detect_broken_markdown.py
-python3 detect_broken_markdown.py --delete
-
 # Convert raw HTML into the website content directory
 make convert
 
 # Build the static site (also creates website-archive.tar.gz)
 make build
+
+# Build and check every internal link and series
+make check
 
 # Local preview
 cd website && hugo server

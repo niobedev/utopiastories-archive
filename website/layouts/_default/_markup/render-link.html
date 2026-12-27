@@ -1,0 +1,17 @@
+{{- /*
+  Story text links to other chapters by their file name on the original site
+  ("14606.html"). Point those at our copy, or at the original site if we have none.
+*/ -}}
+{{- $href := .Destination -}}
+{{- with .Page.Params.original_url -}}
+  {{- if not (findRE `(?i)^(#|mailto:|[a-z]+:[^/])` $href 1) -}}
+    {{- $target := try ((urls.Parse .).Parse $href) -}}
+    {{- if not $target.Err -}}
+      {{- $href = $target.Value.String -}}
+      {{- $key := replaceRE `^https?://(www\.)?|(\.html)?([?#].*)?$` "" (lower $href) -}}
+      {{- with index (partialCached "source_map.html" site) $key -}}{{- $href = . -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+<a href="{{ $href | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text }}</a>
+{{- /**/ -}}

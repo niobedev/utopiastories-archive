@@ -1,0 +1,18 @@
+{{- /* Inside of a list card. list.html stores the result per story. */ -}}
+{{- $title := partial "display_title.html" . }}
+<header class="entry-header">
+  <h2 class="entry-hint-parent">{{ $title }}</h2>
+</header>
+{{- if (ne (.Param "hideSummary") true) }}
+<div class="entry-content">
+  <p>{{ .Summary | plainify | htmlUnescape }}{{ if .Truncated }}...{{ end }}</p>
+</div>
+{{- end }}
+{{- if not (.Param "hideMeta") }}
+<footer class="entry-footer">
+  {{- with partial "series_info.html" . }}<span class="series-label">{{ .label }}</span> · {{ end -}}
+  {{- partial "post_meta.html" . -}}
+  {{- partial "post_tags.html" (dict "page" . "limit" 8) -}}
+</footer>
+{{- end }}
+<a class="entry-link" aria-label="post link to {{ $title | plainify }}" href="{{ .RelPermalink }}"></a>

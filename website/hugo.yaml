@@ -2,6 +2,8 @@ baseURL: "https://utopiastories.housetoral.uk/"
 languageCode: en-us
 title: Utopia Stories Library
 theme: PaperMod
+# Tag case is meaningful (M-f vs F-m), so show tags exactly as written
+capitalizeListTitles: false
 
 services:
   rss:
@@ -29,26 +31,21 @@ params:
     Content: |
       A clean, searchable archive of stories parsed from <a href="https://utopiastories.com/">UtopiaStories</a>.
 
-      <div style="background-color: #fff3f3; border: 1px solid #ff0000; padding: 15px; border-radius: 5px; margin-top: 20px;">
+      <div class="content-warning">
         <strong>⚠️ CONTENT WARNING: 18+ MATURE AUDIENCES ONLY</strong><br>
         This archive contains adult, explicit, and sensitive material. It is intended for mature audiences only. By continuing to browse this site, you acknowledge that you are of legal age to view such content.
       </div>
-
-  fuseOpts:
-    isCaseSensitive: false
-    shouldSort: true
-    location: 0
-    distance: 100
-    threshold: 0.4
-    minMatchCharLength: 4
-    limit: 50
-    keys: ["title", "summary", "authors", "tags"]
 
 outputs:
   home:
     - HTML
     - RSS
     - JSON
+  # No per-tag RSS, nobody subscribes to it
+  taxonomy:
+    - HTML
+  term:
+    - HTML
 
 taxonomies:
   tag: tags
@@ -59,6 +56,7 @@ sectionPagesMenu: main
 pagination:
   pagerSize: 20
   path: page
+  disableAliases: true
 
 frontmatter:
   date:
@@ -87,19 +85,19 @@ menu:
       weight: 10
     - identifier: tags
       name: Tags
-      url: /tags
+      url: /tags/
       weight: 20
     - identifier: authors
       name: Authors
-      url: /authors
+      url: /authors/
       weight: 30
     - identifier: purpose
       name: Purpose
-      url: /purpose
+      url: /purpose/
       weight: 35
     - identifier: search
       name: Search
-      url: /search
+      url: /search/
       weight: 38
     - identifier: original
       name: Original Site

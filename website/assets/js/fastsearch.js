@@ -1,159 +1,154 @@
-import * as params from '@params';
+// Instant search over index.json. Exact word matching does the work; Fuse.js is
+// only used as a typo-tolerant fallback, because it takes ~0.5s per query here.
+const LIMIT = 50;
+const MIN_LENGTH = 2;
+const DEBOUNCE_MS = 120;
 
-let fuse; // holds our search engine
-let resList = document.getElementById('searchResults');
-let sInput = document.getElementById('searchInput');
-let first, last, current_elem = null
-let resultsAvailable = false;
+const input = document.getElementById('searchInput');
+const list = document.getElementById('searchResults');
+const status = document.createElement('p');
+status.className = 'search-status';
+status.setAttribute('role', 'status');
+list.before(status);
 
-// load our search index
-window.onload = function () {
-    let xhr = new XMLHttpRequest();
-    xhr.onreadystatechange = function () {
-        if (xhr.readyState === 4) {
-            if (xhr.status === 200) {
-                let data = JSON.parse(xhr.responseText);
-                if (data) {
-                    // fuse.js options; check fuse.js website for details
-                    let options = {
-                        distance: 100,
-                        threshold: 0.4,
-                        ignoreLocation: true,
-                        keys: [
-                            'title',
-                            'permalink',
-                            'summary',
-                            'content'
-                        ]
-                    };
-                    if (params.fuseOpts) {
-                        options = {
-                            isCaseSensitive: params.fuseOpts.iscasesensitive ?? false,
-                            includeScore: params.fuseOpts.includescore ?? false,
-                            includeMatches: params.fuseOpts.includematches ?? false,
-                            minMatchCharLength: params.fuseOpts.minmatchcharlength ?? 1,
-                            shouldSort: params.fuseOpts.shouldsort ?? true,
-                            findAllMatches: params.fuseOpts.findallmatches ?? false,
-                            keys: params.fuseOpts.keys ?? ['title', 'permalink', 'summary', 'content'],
-                            location: params.fuseOpts.location ?? 0,
-                            threshold: params.fuseOpts.threshold ?? 0.4,
-                            distance: params.fuseOpts.distance ?? 100,
-                            ignoreLocation: params.fuseOpts.ignorelocation ?? true
-                        }
-                    }
-                    fuse = new Fuse(data, options); // build the index from the json file
-                }
-            } else {
-                console.log(xhr.responseText);
-            }
-        }
+let docs = null;
+let fuse = null;
+let timer;
+
+const normalize = (text) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+function prepare(item) {
+    return {
+        item,
+        title: normalize(String(item.title ?? '')),
+        authors: normalize((item.authors ?? []).join(' ')),
+        tags: (item.tags ?? []).flat().map((tag) => normalize(String(tag))),
+        summary: normalize(item.summary ?? ''),
     };
-    xhr.open('GET', "../index.json");
-    xhr.send();
 }
 
-function activeToggle(ae) {
-    document.querySelectorAll('.focus').forEach(function (element) {
-        // rm focus class
-        element.classList.remove("focus")
-    });
-    if (ae) {
-        ae.focus()
-        document.activeElement = current_elem = ae;
-        ae.parentElement.classList.add("focus")
-    } else {
-        document.activeElement.parentElement.classList.add("focus")
+// Weight for text containing the term, higher when it starts a word
+function weigh(text, term, wordStart, inside) {
+    let at = text.indexOf(term);
+    if (at < 0) return 0;
+    for (; at >= 0; at = text.indexOf(term, at + 1)) {
+        if (at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1])) return wordStart;
     }
+    return inside;
 }
 
-function reset() {
-    resultsAvailable = false;
-    resList.innerHTML = sInput.value = ''; // clear inputbox and searchResults
-    sInput.focus(); // shift focus to input box
+function score(doc, query, terms) {
+    let total = 0;
+    for (const term of terms) {
+        const best = Math.max(
+            weigh(doc.title, term, 20, 6),
+            weigh(doc.authors, term, 16, 4),
+            doc.tags.includes(term) ? 12 : doc.tags.some((tag) => tag.startsWith(term)) ? 5 : 0,
+            weigh(doc.summary, term, 2, 0),
+        );
+        if (!best) return 0; // every term has to match somewhere
+        total += best;
+    }
+    if (doc.title === query || doc.authors === query) total += 100;
+    else if (doc.title.startsWith(query)) total += 60;
+    else if (doc.title.includes(query) || doc.authors.includes(query)) total += 30;
+    return total;
 }
 
-// execute search as each character is typed
-sInput.onkeyup = function (e) {
-    // run a search query (for "term") every time a letter is typed
-    // in the search box
-    let minLength = params.fuseOpts ? (params.fuseOpts.minmatchcharlength ?? 1) : 1;
-    if (this.value.trim().length < minLength) {
-        resultsAvailable = false;
-        resList.innerHTML = '';
+const byTitle = new Intl.Collator(undefined, { numeric: true });
+
+function search(raw) {
+    const query = normalize(raw).replace(/\s+/g, ' ');
+    const terms = query.split(' ');
+    const hits = [];
+    for (const doc of docs) {
+        const points = score(doc, query, terms);
+        if (points) hits.push({ doc, points });
+    }
+    if (hits.length) {
+        hits.sort((a, b) => b.points - a.points || byTitle.compare(a.doc.title, b.doc.title));
+        return { total: hits.length, items: hits.slice(0, LIMIT).map((hit) => hit.doc.item) };
+    }
+    if (query.length < 4) return { total: 0, items: [] };
+
+    fuse ??= new Fuse(docs, { keys: ['title', 'authors'], threshold: 0.35, ignoreLocation: true });
+    const items = fuse.search(query, { limit: LIMIT }).map((result) => result.item.item);
+    return { total: items.length, items, fuzzy: true };
+}
+
+function renderItem(item) {
+    const li = document.createElement('li');
+    li.className = 'post-entry';
+
+    const header = document.createElement('header');
+    header.className = 'entry-header';
+    header.textContent = item.title;
+
+    const meta = document.createElement('div');
+    meta.className = 'result-meta';
+    meta.textContent = [
+        item.part,
+        (item.authors ?? []).join(', '),
+        item.date,
+        (item.tags ?? []).flat().slice(0, 6).join(', '),
+    ].filter(Boolean).join(' · ');
+
+    const link = document.createElement('a');
+    link.href = item.permalink;
+    link.setAttribute('aria-label', `${item.title} ${meta.textContent}`);
+
+    li.append(header, meta, link);
+    return li;
+}
+
+function update() {
+    const query = input.value.trim();
+    if (query.length < MIN_LENGTH) {
+        list.replaceChildren();
+        status.textContent = query ? 'Keep typing…' : '';
         return;
     }
+    if (!docs) return; // still loading; update() runs again once the index arrives
 
-    if (fuse) {
-        let results;
-        if (params.fuseOpts) {
-            results = fuse.search(this.value.trim(), {limit: params.fuseOpts.limit}); // the actual query being run using fuse.js along with options
-        } else {
-            results = fuse.search(this.value.trim()); // the actual query being run using fuse.js
-        }
-        if (results.length !== 0) {
-            // build our html if result exists
-            let resultSet = ''; // our results bucket
-
-            for (let item in results) {
-                resultSet += `<li class="post-entry"><header class="entry-header">${results[item].item.title}&nbsp;»</header>` +
-                    `<a href="${results[item].item.permalink}" aria-label="${results[item].item.title}"></a></li>`
-            }
-
-            resList.innerHTML = resultSet;
-            resultsAvailable = true;
-            first = resList.firstChild;
-            last = resList.lastChild;
-        } else {
-            resultsAvailable = false;
-            resList.innerHTML = '';
-        }
-    }
+    const { total, items, fuzzy } = search(query);
+    list.replaceChildren(...items.map(renderItem));
+    if (!total) status.textContent = `No stories found for “${query}”.`;
+    else if (fuzzy) status.textContent = 'No exact matches. Similar titles and authors:';
+    else if (total > LIMIT) status.textContent = `Showing the top ${LIMIT} of ${total.toLocaleString()} stories.`;
+    else status.textContent = total === 1 ? '1 story' : `${total} stories`;
 }
 
-sInput.addEventListener('search', function (e) {
-    // clicked on x
-    if (!this.value) reset()
-})
+input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(update, DEBOUNCE_MS);
+});
 
-// kb bindings
-document.onkeydown = function (e) {
-    let key = e.key;
-    let ae = document.activeElement;
-
-    let inbox = document.getElementById("searchbox").contains(ae)
-
-    if (ae === sInput) {
-        let elements = document.getElementsByClassName('focus');
-        while (elements.length > 0) {
-            elements[0].classList.remove('focus');
-        }
-    } else if (current_elem) ae = current_elem;
-
-    if (key === "Escape") {
-        reset()
-    } else if (!resultsAvailable || !inbox) {
-        return
-    } else if (key === "ArrowDown") {
-        e.preventDefault();
-        if (ae == sInput) {
-            // if the currently focused element is the search input, focus the <a> of first <li>
-            activeToggle(resList.firstChild.lastChild);
-        } else if (ae.parentElement != last) {
-            // if the currently focused element's parent is last, do nothing
-            // otherwise select the next search result
-            activeToggle(ae.parentElement.nextSibling.lastChild);
-        }
-    } else if (key === "ArrowUp") {
-        e.preventDefault();
-        if (ae.parentElement == first) {
-            // if the currently focused element is first item, go to input box
-            activeToggle(sInput);
-        } else if (ae != sInput) {
-            // if the currently focused element is input box, do nothing
-            // otherwise select the previous search result
-            activeToggle(ae.parentElement.previousSibling.lastChild);
-        }
-    } else if (key === "ArrowRight") {
-        ae.click(); // click on active link
+// Arrow keys move between the input and the results; Escape clears
+document.getElementById('searchbox').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        input.value = '';
+        update();
+        input.focus();
+        return;
     }
-}
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const stops = [input, ...list.querySelectorAll('a')];
+    const next = stops[stops.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)];
+    e.preventDefault();
+    next?.focus();
+});
+
+status.textContent = 'Loading search…';
+fetch('../index.json')
+    .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+    })
+    .then((data) => {
+        docs = data.map(prepare);
+        update();
+    })
+    .catch((error) => {
+        console.error(error);
+        status.textContent = 'Search could not be loaded. Please reload the page.';
+    });

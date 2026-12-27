@@ -1,0 +1,39 @@
+name: Check Site
+
+# Builds without publishing, to test template changes before they reach main
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - website/hugo.yaml
+      - website/layouts/**
+      - website/assets/**
+      - website/data/**
+      - website/content/**
+      - check_site.py
+      - .github/workflows/check-site.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # Same version as build-and-publish.yml
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: '0.146.6'
+          extended: true
+
+      - name: Build website
+        run: cd website && hugo --minify
+
+      - name: Check links and series
+        run: python3 check_site.py

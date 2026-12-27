@@ -1,0 +1,6 @@
+{{- /* This story's entry in series_map.html, or false if it isn't part of a series. */ -}}
+{{- $info := false -}}
+{{- if eq .Type "stories" -}}
+  {{- $info = index (partialCached "series_map.html" site) .Path | default false -}}
+{{- end -}}
+{{- return $info -}}

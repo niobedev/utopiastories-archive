@@ -1,7 +1,9 @@
-{{- $.Scratch.Add "index" slice -}}
-{{- range site.RegularPages -}}
-    {{- if and (not .Params.searchHidden) (ne .Layout `archives`) (ne .Layout `search`) }}
-    {{- $.Scratch.Add "index" (dict "title" .Title "permalink" .Permalink "summary" (.Summary | plainify | truncate 200) "authors" .Params.authors "tags" .Params.tags) -}}
-    {{- end }}
+{{- $index := slice -}}
+{{- range where site.RegularPages "Type" "stories" -}}
+    {{- $date := "" -}}
+    {{- if not .Date.IsZero }}{{ $date = .Date.Format (cond (eq .Params.date_precision "year") "2006" "2006-01-02") }}{{ end -}}
+    {{- $story := (dict "title" (partial "display_title.html" .) "permalink" .RelPermalink "summary" (.Summary | plainify | htmlUnescape | truncate 140) "authors" .Params.authors "tags" .Params.tags "date" $date) -}}
+    {{- with partial "series_info.html" . }}{{ $story = merge $story (dict "part" .label) }}{{ end -}}
+    {{- $index = $index | append $story -}}
 {{- end -}}
-{{- $.Scratch.Get "index" | jsonify -}}
+{{- $index | jsonify -}}

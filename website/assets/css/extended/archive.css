@@ -1,0 +1,132 @@
+.content-warning {
+    margin-top: 20px;
+    padding: 15px;
+    color: #5c1010;
+    background: #fff3f3;
+    border: 1px solid #d33;
+    border-radius: 5px;
+}
+
+[data-theme="dark"] .content-warning {
+    color: #ffd9d9;
+    background: #3a1c1c;
+}
+
+/* The card-wide .entry-link overlay would otherwise swallow these clicks */
+.post-entry .entry-footer a {
+    position: relative;
+    z-index: 1;
+}
+
+.post-tag-more {
+    align-self: center;
+    font-size: 12px;
+}
+
+.terms-controls {
+    display: flex;
+    gap: 10px;
+    margin-top: var(--content-gap);
+}
+
+.terms-controls input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    color: var(--primary);
+    border: 2px solid var(--tertiary);
+    border-radius: var(--radius);
+}
+
+.terms-controls input:focus {
+    border-color: var(--secondary);
+}
+
+.terms-controls button {
+    padding: 6px 12px;
+    color: var(--primary);
+    background: var(--tertiary);
+    border-radius: var(--radius);
+}
+
+.terms-empty {
+    margin-top: 20px;
+    color: var(--secondary);
+}
+
+.terms-tags {
+    gap: 10px;
+}
+
+.terms-tags li[hidden] {
+    display: none;
+}
+
+.term-count {
+    color: var(--secondary);
+    font-size: 12px;
+}
+
+.series-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin: 0 0 var(--content-gap);
+    padding: 12px 16px;
+    background: var(--entry);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.series-nav details {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.series-nav summary {
+    cursor: pointer;
+}
+
+.series-nav ol {
+    max-height: 320px;
+    margin-top: 10px;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.series-links {
+    display: flex;
+    gap: 20px;
+}
+
+.series-nav a,
+.series-end a {
+    text-decoration: underline;
+    text-underline-offset: 0.2rem;
+}
+
+.series-end {
+    margin-bottom: 10px;
+    color: var(--secondary);
+}
+
+.series-label {
+    color: var(--primary);
+    font-weight: 500;
+}
+
+.search-status {
+    margin: 10px 0;
+    color: var(--secondary);
+    font-size: 14px;
+}
+
+.searchResults .result-meta {
+    color: var(--secondary);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.searchResults li:focus-within {
+    outline: 2px solid var(--secondary);
+}

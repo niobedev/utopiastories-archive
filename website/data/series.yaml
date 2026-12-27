@@ -38,7 +38,8 @@
   complete: false
 - stories: [52882, 57558]  # Hunting Season
   complete: false
-- stories: [28438, 29698, 30328]  # An Accidental Master, by two authors
+- stories: [29698, 30328]  # Zoë 24/7; it follows a story that isn't in the archive
+  complete: false
 - stories: [13514, 21424]
 - stories: [14606, 14620]
 - stories: [15222, 15236]

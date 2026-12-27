@@ -24,14 +24,29 @@ def decode(raw):
         return raw.decode("cp1252", errors="ignore")
 
 
+def modern_layout(text):
+    """Pages saved before the site became a plain archive also have forms and
+    reader comments around the story; drops those."""
+    end = re.search(r'<a name="comments">|<table[^>]*>\s*<form action="/code/process_comment', text)
+    if not end:
+        return text
+    head = text.index("</table>", text.index("Post Date")) + len("</table>")
+    start = text.index('<p align="justify">', head)
+    signup = re.compile(r'<center>\s*(?:<strong>)?\s*<a href="/code/show_signup.*', re.S)
+    story = signup.sub("", text[start:end.start()])
+    story = re.sub(r"<div[^>]*>(?:(?!</?div).)*link opens in new window.*?</div>", "", story, flags=re.S)
+    return f'{text[:head]}<div style="margin: 10px 15px 10px 15px;">{story}</div>'
+
+
 def story_element(text):
     """The element holding the story, without the header, menus and ads."""
+    text = modern_layout(text)
     text = re.sub(r"<stron(?:g\?|>)", "<strong>", text)
     text = re.sub(r"<i<(\w+)</i\b", r"<i>\1</i", text)
     # Authors write <giggle> or <thud!>; only real tags are markup
     text = clean_story_html(text)
     soup = BeautifulSoup(text, "html.parser")
-    story = soup.find("div", style=re.compile(r"margin:\s*10px 15px 10px 15px;"))
+    story = soup.find_all("div", style=re.compile(r"margin:\s*10px 15px 10px 15px;"))[-1]
     for tag in story.find_all(["script", "iframe"]):
         tag.decompose()
     # Text sometimes ends up inside tags that can't have any

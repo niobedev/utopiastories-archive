@@ -16,7 +16,7 @@
   complete: false
 - stories: [20220, 23986, 52014]  # The 13th Floor
   complete: false
-- stories: [46722, 73672, 83024]  # Agent Suzzanne
+- stories: [46722, 73672, 83010, 83024]  # Agent Suzzanne
   complete: false
 - stories: [57320, 57684, 62024]  # Jessicka
   complete: false
@@ -28,16 +28,23 @@
   complete: false
 - stories: [42564, 47422]  # Lost in Translation; the first part isn't in the archive
   complete: false
+- stories: [18974, 19716, 21368]  # Two Halves; the later ones are prequels
+  complete: false
+- stories: [20724, 44986]  # The Long Way Down; the second is a prequel
+  complete: false
+- stories: [36642, 42004]  # He's No Dummy
+  complete: false
 - stories: [32456, 37496]  # The Hotel
   complete: false
 - stories: [52882, 57558]  # Hunting Season
   complete: false
+- stories: [28438, 29698, 30328]  # An Accidental Master, by two authors
 - stories: [13514, 21424]
 - stories: [14606, 14620]
+- stories: [15222, 15236]
 - stories: [15320, 26590]
 - stories: [15628, 54912]
 - stories: [17966, 34752]
-- stories: [18974, 21368]
 - stories: [19828, 32862]
 - stories: [21312, 36166]
 - stories: [24126, 24336]
@@ -45,11 +52,13 @@
 - stories: [26436, 32680]
 - stories: [30104, 53694]
 - stories: [33618, 38784]
+- stories: [35914, 36138]
 - stories: [38168, 39036]
 - stories: [42452, 44244]
 - stories: [42746, 62626]
 - stories: [44538, 46694]
 - stories: [44860, 47548]
+- stories: [45028, 45644]
 - stories: [45182, 55038]
 - stories: [47800, 51076]
 - stories: [50614, 59014]
@@ -66,3 +75,4 @@
 - stories: [75212, 80588]
 - stories: [79370, 81134]
 - stories: [82870, 86650]
+- stories: [74848, 75982]

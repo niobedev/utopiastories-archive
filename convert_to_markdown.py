@@ -7,6 +7,11 @@ import glob
 
 from story_text import decode, story_markdown
 
+# Abbreviations the site used before it spelled its story codes out
+OLD_TAGS = {'con': 'consensual', 'noncon': 'non-consensual', 'self': 'self-bondage', 'hum': 'humiliation', 'breath': 'breathplay',
+            'reluct': 'reluctant', 'susp': 'suspension', 'slave': 'slavery', 'nc': 'non-consensual', 'kidnap': 'kidnapping'}
+
+
 def parse_metadata(html, url):
     soup = BeautifulSoup(html, 'html.parser')
 
@@ -33,7 +38,8 @@ def parse_metadata(html, url):
         if parent.name in ['b', 'strong']:
              parent = parent.parent
         codes_text = parent.get_text(strip=True).split('-', 1)[-1].strip()
-        metadata['tags'] = [c.strip() for c in codes_text.split(',')]
+        tags = [c.strip().replace('/', '-') for c in codes_text.split(',')]
+        metadata['tags'] = [OLD_TAGS.get(t, t) for t in tags if t and not re.fullmatch(r'X+|bdsm', t)]
 
     # Post Date
     date_elem = soup.find(string=re.compile(r'Post Date'))
@@ -54,6 +60,7 @@ def parse_metadata(html, url):
 
     # Title
     title = soup.title.string.split('::')[0].strip() if soup.title else "Untitled"
+    title = title.removeprefix("GaggedUtopia's Story Archive :").strip()
     metadata['title'] = title
 
     return metadata

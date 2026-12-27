@@ -5,12 +5,18 @@ on:
     branches: ["**"]
   workflow_dispatch:
 
+# One run at a time per branch, so an older one can't overwrite a newer one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
 jobs:
   mirror:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          # The branch as it is now, not as it was when this run was queued
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
 
       - name: Set up SSH
@@ -18,10 +24,10 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.BITBUCKET_SSH_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan bitbucket.org >> ~/.ssh/known_hosts
+          ssh-keyscan ssh.bitbucket.org >> ~/.ssh/known_hosts
 
       - name: Push to Bitbucket
         run: |
-          git remote add bitbucket git@bitbucket.org:housetoral/utopiastories-archive.git
+          git remote add bitbucket git@ssh.bitbucket.org:housetoral/utopiastories-archive.git
           git push bitbucket --all --force
           git push bitbucket --tags --force

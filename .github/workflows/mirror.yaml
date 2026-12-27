@@ -5,12 +5,18 @@ on:
     branches: ["**"]
   workflow_dispatch:
 
+# One run at a time per branch, so an older one can't overwrite a newer one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
 jobs:
   mirror:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          # The branch as it is now, not as it was when this run was queued
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
 
       - name: Set up SSH
